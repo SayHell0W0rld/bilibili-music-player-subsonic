@@ -1,0 +1,10 @@
+.git
+.github
+docs
+test
+scripts
+data
+cache
+node_modules
+*.log
+*.md

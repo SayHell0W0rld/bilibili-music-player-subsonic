@@ -1,8 +1,10 @@
-# Bili Music — a web music player for Bilibili public audio
+# Bili Music Player — Bilibili + Subsonic music player
 
-Bili Music turns Bilibili's public audio catalogue into a full music player in your browser: one search box, a real play queue, playlists, play history, synchronized lyrics, lossless-first playback, and a distraction-free lyrics view. It runs as a single self-hosted web app on a laptop, desktop, or home server — no desktop client, no app install, and no local audio library needed.
+Bili Music turns Bilibili's public audio catalogue into a complete music player in your browser: one search box, a real play queue, playlists, play history, synchronized lyrics, lossless-first playback, and a distraction-free pure lyrics view. It runs as a single self-hosted web app on a laptop, desktop, or home server — no desktop client, no app install, and no local audio library needed.
 
-For clients that already speak Subsonic, it also exposes a read-only Subsonic-compatible API. Subsonic support is optional: the web player does not depend on it and works on its own.
+It also ships a **read-only Subsonic-compatible API**, so the same service can feed Subsonic clients and smart-home music setups such as a Xiaomi / XiaoAI smart speaker (小米音箱 / 小爱音箱) through [TrackFerry](https://github.com/madrays/trackferry) and Home Assistant. Run it as a pure web player, as a Subsonic source for Bilibili audio, or as both.
+
+> 中文简介：把 B 站公开音频变成一套完整的网页音乐播放器（队列、歌单、播放记录、同步歌词、纯享歌词、音量平衡），同时提供只读 Subsonic 接口，可接入 Subsonic 客户端，或经由 TrackFerry + Home Assistant 接入小爱音箱点歌。
 
 > **Not an official project.** Not affiliated with, endorsed by, or supported by Bilibili or Subsonic.
 > It only resolves publicly playable videos and does not bypass paid content, charging-exclusive videos, membership restrictions, or DRM.
@@ -12,11 +14,11 @@ For clients that already speak Subsonic, it also exposes a read-only Subsonic-co
 
 ![Bili Music pure lyrics mode](docs/screenshots/bili-readme-pure-lyrics.png)
 
-## Why Bili Music
+## Why Bili Music Player
 
 Bilibili hosts a huge amount of music, but its pages are built around video. Finding a song, keeping a queue, reading synchronized lyrics, balancing loudness between different videos, or simply leaving the screen on lyrics are not what a video page is designed for. Downloading and maintaining a local library solves that, but costs storage, acquisition time, and metadata maintenance.
 
-Bili Music takes a different route: **search Bilibili public audio and play it like music, immediately.**
+Bili Music takes a different route: **search Bilibili public audio and play it like music, immediately** — then hand the same catalogue to the rest of your music setup through Subsonic.
 
 ### 1. Search that is tuned for songs, not video clips
 
@@ -30,35 +32,40 @@ A raw Bilibili search is a list of videos. Bili Music adds a song-oriented layer
 
 The ranking and noise rules are covered by unit tests in `test/search.test.mjs`, and the live regression list in `scripts/search-live-regression.mjs` includes popular songs, obscure songs, song titles that are common words, missing songs, misspelled queries, and bad input.
 
-### 2. Real music-player controls
+### 2. A real music player, not a video page
 
-The player is not a thin video wrapper. It includes:
+The browser player is the main product. It includes:
 
 - **Queue** with per-item removal and clear, separate from play history;
 - **Playlists** — a built-in liked list and custom saved lists;
 - **Play modes** — order, repeat all, repeat one, shuffle;
 - **Volume balance** across videos with different loudness, with a disable switch;
-- **Synchronized lyrics** with auto-follow, manual scroll grace period, timing offset, and a full-screen **pure lyrics mode**;
+- **Synchronized lyrics** with auto-follow, manual scroll grace period, timing offset, switchable lyric providers, and a full-screen **pure lyrics mode**;
 - **Lossless-first audio** — FLAC DASH audio when available, then AAC, with an automatic fallback when the lossless direct stream fails;
 - **Quality label** — the UI reports the codec and bit rate actually selected (for example `FLAC 无损 2866 kbps` or `AAC-LC 210 kbps`), not a generic “HQ” badge;
 - **Themes** — auto / light / dark, with auto following the system color scheme;
 - **Responsive layout** — collapsible desktop sidebar and a dedicated mobile layout.
 
-### 3. Your data stays on your machine
+### 3. A Subsonic source your other devices can use
+
+Most music software already speaks Subsonic. Instead of inventing another protocol, Bili Music exposes one:
+
+- **Read-only Subsonic API** — `ping`, `search3`, and `stream` (with or without the `.view` suffix);
+- **Standard authentication** — plain `u`/`p` or the `u`/`t`/`s` MD5 token scheme;
+- **Stable streams** — `stream` transcodes to 192 kbps MP3 and caches the result locally;
+- **Xiaomi / XiaoAI speakers** — add this service as a Subsonic source in [TrackFerry](https://github.com/madrays/trackferry), the Home Assistant project that lets a Xiaomi / XiaoAI speaker (小爱音箱) take voice requests, then ask the speaker to play a song: TrackFerry searches Bilibili here and streams the MP3 to the speaker. See the [Xiaomi / XiaoAI speaker example](docs/DEPLOYMENT.md#xiaomi--xiaoai-speaker-example).
+
+The two halves are independent: Subsonic is optional for web player users, and the web player is optional for Subsonic clients.
+
+### 4. Your data stays on your machine
 
 There is no account system, no analytics, and no cloud upload. Bilibili login cookies, Subsonic credentials, caches, and lyrics cache are kept in a local `DATA_DIR`; playlists, history, queue, volume, and appearance settings live in the browser's local storage. The server only talks to the upstream services needed for search, audio, covers, and lyrics.
-
-### 4. It fits beside what you already use
-
-If you already have a Subsonic client (for example a home media server or TV client), Bili Music can serve as a read-only Subsonic source: `ping`, `search3`, and `stream`. Subsonic streams are converted to 192 kbps MP3 and cached. If you don't use Subsonic, ignore it — the web player has the complete player experience on its own.
-
-**Works with Home Assistant + Xiaomi / XiaoAI speakers too.** If you already run a Xiaomi / XiaoAI smart speaker (小米音箱 / 小爱音箱) through Home Assistant and TrackFerry, point TrackFerry at this service's Subsonic endpoint: it can search Bilibili and stream the result to the speaker for voice playback. The web player remains fully usable without Home Assistant, TrackFerry, or a speaker.
 
 ### 5. Easy to run and inspect
 
 - One Node.js process, static frontend files, no frontend build step;
 - no npm runtime dependencies;
-- one `Dockerfile` for container deployment;
+- `Dockerfile` and `compose.yaml` for container deployment;
 - unit tests and live regression scripts included;
 - source is plain JavaScript and CSS, so you can read exactly how search ranking, audio selection, lyrics, and the UI work.
 
@@ -66,7 +73,7 @@ If you already have a Subsonic client (for example a home media server or TV cli
 
 - **Not a paid-content workaround.** It does not bypass paywalls, charging-exclusive videos, membership restrictions, or DRM.
 - **Not an offline library manager.** It streams and caches only what is needed for fallback/Subsonic compatibility; it does not build a permanent music collection on disk.
-- **Not a Subsonic replacement.** If you already have a large local music library, a library player remains the right tool for that; Bili Music is for Bilibili public audio and can optionally feed Subsonic clients.
+- **Not a full Subsonic server.** It is a small read-only bridge for Bilibili search and streaming; it does not manage a local music library, playlists, or user accounts. Keep Navidrome and similar projects for that.
 - **Not guaranteed against upstream changes.** Bilibili can change its API or login rules; when that happens, update or log in again on `/service`.
 
 ## Requirements
@@ -77,29 +84,34 @@ If you already have a Subsonic client (for example a home media server or TV cli
 
 ## Quick start
 
-### Docker
+### Recommended: Docker Compose
 
 ```bash
-docker build -t bilibili-music-player .
-docker run -d --name bilibili-music-player \
-  -p 127.0.0.1:3778:3778 \
-  -v bili-music-data:/data \
-  bilibili-music-player
+git clone https://github.com/SayHell0W0rld/bilibili-music-player-subsonic.git
+cd bilibili-music-player-subsonic
+docker compose up -d --build
 ```
 
-Open `http://127.0.0.1:3778/` for the player and `http://127.0.0.1:3778/service` for login and service status.
+Open `http://127.0.0.1:3778/` for the player and `http://127.0.0.1:3778/service` for QR login and service status.
 
-### Recommended deployment
+**Why this is the recommended default** for a laptop, desktop, home server, or NAS:
 
-For a home server or NAS, **Docker with a named data volume is the recommended default**: it pins the Node and ffmpeg runtime together and survives container recreation.
+- the image pins the Node.js runtime together with `ffmpeg`, so MP3 fallback and Subsonic streaming work out of the box;
+- the named data volume (`bili-music-data`, mounted at `/data`) keeps login state, Subsonic credentials, and caches across rebuilds;
+- the port is bound to `127.0.0.1` only by default, so nothing is exposed to the LAN or internet until you decide to;
+- the frontend is static, so there is no separate web build step.
 
-- Keep `DATA_DIR` (`/data` inside the container) on persistent storage; it holds the Bilibili login state, generated Subsonic credentials, and caches.
-- Bind the port to `127.0.0.1` by default. If you need access from other devices, put an authenticated reverse proxy in front of it instead of exposing port `3778` directly to the public internet.
-- Treat `DATA_DIR` as sensitive: never commit it, paste its contents into issues, or include it in public backups.
-- For a direct Node install, run it under a process supervisor (systemd, a Windows service wrapper, or similar) and set `DATA_DIR`, `FFMPEG`, and `BIND_HOST` explicitly.
-- See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for reverse proxy, updating, backup, and troubleshooting notes.
+### Docker (without Compose)
 
-### Direct
+```bash
+docker build -t bilibili-music-player-subsonic .
+docker run -d --name bilibili-music-player-subsonic \
+  -p 127.0.0.1:3778:3778 \
+  -v bili-music-data:/data \
+  bilibili-music-player-subsonic
+```
+
+### Direct (Node.js)
 
 ```bash
 # Linux / macOS
@@ -111,7 +123,13 @@ $env:BIND_HOST = '127.0.0.1'
 node server.mjs
 ```
 
-On Windows, set `FFMPEG` to your `ffmpeg.exe` path if you need MP3 fallback or Subsonic streaming.
+On Windows, set `FFMPEG` to your `ffmpeg.exe` path if you need MP3 fallback or Subsonic streaming. For a long-running install, run it under a process supervisor (systemd, a Windows service wrapper, or similar) and set `DATA_DIR`, `FFMPEG`, and `BIND_HOST` explicitly.
+
+### Before you expose it
+
+- Keep `DATA_DIR` (`/data` inside the container) on persistent storage and treat it as sensitive: never commit it, paste its contents into issues, or include it in public backups.
+- Bind to `127.0.0.1` by default. To reach the player from a phone, TV, or another computer, use a private network (WireGuard / Tailscale / LAN) or an authenticated reverse proxy instead of exposing port `3778` directly to the internet.
+- See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for reverse proxy, backup, update, and troubleshooting notes.
 
 ## Configuration
 
@@ -155,15 +173,33 @@ These paths are listed in `.gitignore`.
 | `GET /api/lyrics?title=...&artist=...&duration=...` | Fetch plain or synchronized lyrics. Optional `providers=lrclib,qq,netease,lyricsovh`. |
 | `GET /api/cover?u=...` | Proxy a cover image from an allowed upstream host. |
 | `POST /login/qr`, `GET /login/poll?key=...` | Bilibili QR login flow used by `/service`. |
-| `/rest/*` | Optional Subsonic-compatible read-only endpoints: `ping`, `search3`, `stream`. |
+| `/rest/*` | Read-only Subsonic-compatible endpoints: `ping`, `search3`, `stream`. |
 
 Lyrics providers (priority configurable in the player settings): LRCLIB, QQ Music, NetEase Cloud Music, and Lyrics.ovh.
 
-Subsonic authentication supports both `u`/`p` and the standard `u`/`t`/`s` MD5 scheme:
+## Subsonic endpoint
+
+- **Base URL**: `http://<host>:3778/rest`
+- **Username**: `SUBSONIC_USER` (default `subsonic`)
+- **Password**: `SUBSONIC_PASS`, or the value generated and saved to `DATA_DIR/config.json` on first start
+- **Endpoints**: `ping`, `search3`, `stream` — with or without the `.view` suffix; responses are JSON
+- **Stream format**: 192 kbps MP3 transcoded with `ffmpeg`, cached under `DATA_DIR/cache`
 
 ```bash
 curl "http://127.0.0.1:3778/rest/ping.view?u=subsonic&p=<password>&f=json"
+curl "http://127.0.0.1:3778/rest/search3.view?u=subsonic&p=<password>&query=晴天&songCount=5&f=json"
 ```
+
+Authentication supports both `u`/`p` and the standard `u`/`t`/`s` MD5 token scheme. The endpoint is read-only: it does not expose playlists, scrobbling, or library management.
+
+### Xiaomi / XiaoAI speaker example
+
+If you run a Xiaomi / XiaoAI smart speaker (小米音箱 / 小爱音箱) with Home Assistant and [TrackFerry](https://github.com/madrays/trackferry), add this service as a Subsonic source in TrackFerry:
+
+- Subsonic base URL: `http://<server>:3778/rest`
+- Username/password: read from `DATA_DIR/config.json`
+
+TrackFerry then searches this service when you ask the speaker for a song and streams the MP3 result to it. The web player does not require Home Assistant, TrackFerry, or a speaker.
 
 ## Verification
 
@@ -189,7 +225,7 @@ npm run test:lyrics-live -- http://127.0.0.1:3778
 ## Project layout
 
 ```text
-server.mjs            HTTP server, Bilibili session, audio resolution, optional Subsonic adapter
+server.mjs            HTTP server, Bilibili session, audio resolution, and the Subsonic adapter
 search.mjs            Bilibili search, parsing, ranking, and dedupe rules
 public/               Static web player and service pages (no build step)
 public/app.js         Player state, queue, playlists, lyrics, and theme logic
@@ -199,6 +235,8 @@ public/service.html   QR login and runtime status page
 scripts/              Live regression scripts
 test/                 Unit tests
 docs/                 Deployment notes and screenshots from the running app
+compose.yaml          Recommended Docker Compose deployment
+Dockerfile            Container image definition
 qrcode.min.js         Vendored QRCode.js (MIT, see THIRD-PARTY-NOTICES.md)
 ```
 

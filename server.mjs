@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// bilibili-music-player — B 站公开音频检索、网页音乐播放器与可选 Subsonic 只读适配
+// bilibili-music-player-subsonic — B 站公开音频检索、网页音乐播放器与 Subsonic 只读适配
 // 仅解析公开可播放稿件；不支持/不绕过付费、充电专属、会员或 DRM 限制。
 import http from 'node:http';
 import crypto from 'node:crypto';

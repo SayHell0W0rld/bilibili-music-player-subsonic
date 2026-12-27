@@ -1,0 +1,14 @@
+services:
+  bilibili-music-player-subsonic:
+    build: .
+    image: bilibili-music-player-subsonic:local
+    container_name: bilibili-music-player-subsonic
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3778:3778"
+    volumes:
+      - bili-music-data:/data
+
+volumes:
+  bili-music-data:
+    name: bili-music-data

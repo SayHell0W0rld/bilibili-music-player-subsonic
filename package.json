@@ -1,9 +1,18 @@
 {
-  "name": "bilibili-music-player",
+  "name": "bilibili-music-player-subsonic",
   "version": "1.26.1",
   "type": "module",
   "license": "MIT",
-  "description": "B站公开音频检索、网页音乐播放器，含可选 Subsonic 只读适配",
+  "description": "Bilibili + Subsonic web music player: search Bilibili public audio, a full browser player, and a read-only Subsonic-compatible API.",
+  "keywords": [
+    "bilibili",
+    "subsonic",
+    "music-player",
+    "web-player",
+    "lyrics",
+    "self-hosted",
+    "audio-streaming"
+  ],
   "engines": {
     "node": ">=22.15.0"
   },
