@@ -1,9 +1,9 @@
 {
-  "name": "bilibili-music-subsonic",
-  "version": "1.26.0",
+  "name": "bilibili-music-player",
+  "version": "1.26.1",
   "type": "module",
   "license": "MIT",
-  "description": "B站公开音频检索、网页音乐播放器与 Subsonic 只读适配服务",
+  "description": "B站公开音频检索、网页音乐播放器，含可选 Subsonic 只读适配",
   "engines": {
     "node": ">=22.15.0"
   },

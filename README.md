@@ -52,6 +52,8 @@ There is no account system, no analytics, and no cloud upload. Bilibili login co
 
 If you already have a Subsonic client (for example a home media server or TV client), Bili Music can serve as a read-only Subsonic source: `ping`, `search3`, and `stream`. Subsonic streams are converted to 192 kbps MP3 and cached. If you don't use Subsonic, ignore it — the web player has the complete player experience on its own.
 
+**Works with Home Assistant + Xiaomi / XiaoAI speakers too.** If you already run a Xiaomi / XiaoAI smart speaker (小米音箱 / 小爱音箱) through Home Assistant and TrackFerry, point TrackFerry at this service's Subsonic endpoint: it can search Bilibili and stream the result to the speaker for voice playback. The web player remains fully usable without Home Assistant, TrackFerry, or a speaker.
+
 ### 5. Easy to run and inspect
 
 - One Node.js process, static frontend files, no frontend build step;
@@ -78,14 +80,24 @@ If you already have a Subsonic client (for example a home media server or TV cli
 ### Docker
 
 ```bash
-docker build -t bilibili-music-subsonic .
-docker run -d --name bilibili-music-subsonic \
+docker build -t bilibili-music-player .
+docker run -d --name bilibili-music-player \
   -p 127.0.0.1:3778:3778 \
   -v bili-music-data:/data \
-  bilibili-music-subsonic
+  bilibili-music-player
 ```
 
 Open `http://127.0.0.1:3778/` for the player and `http://127.0.0.1:3778/service` for login and service status.
+
+### Recommended deployment
+
+For a home server or NAS, **Docker with a named data volume is the recommended default**: it pins the Node and ffmpeg runtime together and survives container recreation.
+
+- Keep `DATA_DIR` (`/data` inside the container) on persistent storage; it holds the Bilibili login state, generated Subsonic credentials, and caches.
+- Bind the port to `127.0.0.1` by default. If you need access from other devices, put an authenticated reverse proxy in front of it instead of exposing port `3778` directly to the public internet.
+- Treat `DATA_DIR` as sensitive: never commit it, paste its contents into issues, or include it in public backups.
+- For a direct Node install, run it under a process supervisor (systemd, a Windows service wrapper, or similar) and set `DATA_DIR`, `FFMPEG`, and `BIND_HOST` explicitly.
+- See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for reverse proxy, updating, backup, and troubleshooting notes.
 
 ### Direct
 
@@ -186,9 +198,16 @@ public/index.html     Player page
 public/service.html   QR login and runtime status page
 scripts/              Live regression scripts
 test/                 Unit tests
-docs/screenshots/     Screenshots from the running app
+docs/                 Deployment notes and screenshots from the running app
 qrcode.min.js         Vendored QRCode.js (MIT, see THIRD-PARTY-NOTICES.md)
 ```
+
+## Repository documents
+
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — deployment, reverse proxy, backup, and upgrade notes
+- [CONTRIBUTING.md](CONTRIBUTING.md) — development setup and contribution rules
+- [SECURITY.md](SECURITY.md) — sensitive data and vulnerability reporting
+- [CHANGELOG.md](CHANGELOG.md) — release history
 
 ## License
 

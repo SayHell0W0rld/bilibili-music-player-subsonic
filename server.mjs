@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// bilibili-music-subsonic — B 站公开音频检索、网页音乐播放器与 Subsonic 只读适配服务
+// bilibili-music-player — B 站公开音频检索、网页音乐播放器与可选 Subsonic 只读适配
 // 仅解析公开可播放稿件；不支持/不绕过付费、充电专属、会员或 DRM 限制。
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -14,7 +14,7 @@ const PORT = Number(process.env.PORT || 3778);
 const BIND_HOST = process.env.BIND_HOST || '0.0.0.0';
 const DATA_DIR = path.resolve(process.env.DATA_DIR || '/data');
 const FFMPEG = process.env.FFMPEG || '/usr/bin/ffmpeg';
-const VERSION = '1.26.0';
+const VERSION = '1.26.1';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const API = 'https://api.bilibili.com';
 const PASSPORT = 'https://passport.bilibili.com';
@@ -1500,7 +1500,7 @@ const server = http.createServer(async (req, res) => {
 loadMp3Cache();
 loadLyricsCacheFromDisk();
 server.listen(PORT, BIND_HOST, () => {
-  console.log(`bilibili-music-subsonic 已启动: http://${BIND_HOST}:${PORT}`);
+  console.log(`Bili Music Player 已启动: http://${BIND_HOST}:${PORT}`);
   console.log(`数据目录: ${DATA_DIR} | 缓存上限: ${Math.round(CACHE_MAX_BYTES / 1024 / 1024)} MB | ffmpeg: ${FFMPEG}`);
 });
 // 启动时验证登录态并预取 WBI；之后每 6 小时检查/续期 Cookie
