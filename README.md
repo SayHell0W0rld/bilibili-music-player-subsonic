@@ -1,10 +1,16 @@
 # Bili Music Player — Bilibili + Subsonic music player
 
+**English** | [简体中文](README.zh-CN.md)
+
+[![Tests](https://img.shields.io/github/actions/workflow/status/SayHell0W0rld/bilibili-music-player-subsonic/test.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=Tests)](https://github.com/SayHell0W0rld/bilibili-music-player-subsonic/actions/workflows/test.yml)
+[![License](https://img.shields.io/github/license/SayHell0W0rld/bilibili-music-player-subsonic?style=for-the-badge&label=License)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2022.15-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](compose.yaml)
+[![Subsonic](https://img.shields.io/badge/Subsonic-Read--only%20API-8A2BE2?style=for-the-badge)](docs/DEPLOYMENT.md)
+
 Bili Music turns Bilibili's public audio catalogue into a complete music player in your browser: one search box, a real play queue, playlists, play history, synchronized lyrics, lossless-first playback, and a distraction-free pure lyrics view. It runs as a single self-hosted web app on a laptop, desktop, or home server — no desktop client, no app install, and no local audio library needed.
 
 It also ships a **read-only Subsonic-compatible API**, so the same service can feed Subsonic clients and smart-home music setups such as a Xiaomi / XiaoAI smart speaker (小米音箱 / 小爱音箱) through [TrackFerry](https://github.com/madrays/trackferry) and Home Assistant. Run it as a pure web player, as a Subsonic source for Bilibili audio, or as both.
-
-> 中文简介：把 B 站公开音频变成一套完整的网页音乐播放器（队列、歌单、播放记录、同步歌词、纯享歌词、音量平衡），同时提供只读 Subsonic 接口，可接入 Subsonic 客户端，或经由 TrackFerry + Home Assistant 接入小爱音箱点歌。
 
 > **Not an official project.** Not affiliated with, endorsed by, or supported by Bilibili or Subsonic.
 > It only resolves publicly playable videos and does not bypass paid content, charging-exclusive videos, membership restrictions, or DRM.

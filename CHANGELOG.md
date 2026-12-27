@@ -7,6 +7,7 @@
 - Added `compose.yaml` as the recommended Docker Compose deployment and documented backup, update, reverse proxy, and direct Node.js setups in `docs/DEPLOYMENT.md`.
 - Added `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `THIRD-PARTY-NOTICES.md`, and GitHub issue/PR templates.
 - Added runtime screenshots, unit tests, live regression scripts, and a GitHub Actions test workflow.
+- Added a Simplified Chinese README (`README.zh-CN.md`), language links in both READMEs, and status badges for tests, license, Node.js, Docker Compose, and Subsonic.
 
 ## [1.26.0] - 2026-12-28
 
