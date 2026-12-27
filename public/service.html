@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e0d">
+  <meta name="description" content="Bili Music 服务与接入：B 站扫码登录、服务状态与 Subsonic API 信息。">
+  <title>Bili Music · 服务与接入</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/qrcode.min.js" defer></script>
+  <script src="/assets/i18n.js" defer></script>
+  <script src="/assets/service.js" defer></script>
+</head>
+<body class="page-service">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="app-shell">
+    <aside class="rail" id="rail" aria-label="主导航">
+      <div class="rail-head">
+        <a class="brand" href="/" aria-label="返回 Bili Music 播放器">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.5"/><circle cx="20" cy="20" r="10" stroke="currentColor" stroke-width="1.5"/><circle cx="20" cy="20" r="3.5" fill="currentColor"/></svg>
+          </span>
+          <span class="brand-copy">
+            <strong>Bili Music</strong>
+          </span>
+        </a>
+        <button class="icon-btn rail-toggle" id="railToggleBtn" type="button" aria-label="收起侧边栏" aria-expanded="true" title="收起侧边栏">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+        </button>
+      </div>
+
+      <nav class="rail-nav" aria-label="主导航">
+        <a href="/" title="返回播放器">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-5v-5h-4v5H5a1 1 0 0 1-1-1v-7.5Z"/></svg>
+          <span class="nav-label">返回播放器</span><span class="nav-num">01</span>
+        </a>
+        <a href="#access" class="is-active" title="登录与接入">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a4 4 0 0 1 4-4h4a4 4 0 0 1 0 8h-1"/><path d="M16 12a4 4 0 0 1-4 4H8a4 4 0 0 1 0-8h1"/></svg>
+          <span class="nav-label">登录与接入</span><span class="nav-num">02</span>
+        </a>
+      </nav>
+
+      <div class="rail-status" aria-live="polite">
+        <span class="status-dot is-loading" id="railStatusDot" aria-hidden="true"></span>
+        <div>
+          <strong id="railStatusText">正在连接</strong>
+          <small id="railStatusSub">检查登录状态…</small>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">SERVICE &amp; ACCESS</span>
+          <h1>服务与接入</h1>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn btn-quiet service-link" href="/" title="返回播放器">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            <span>返回播放器</span>
+          </a>
+          <button class="btn btn-quiet" id="refreshBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+            <span>刷新状态</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="service-intro">
+        <div>
+          <span class="eyebrow">BILIBILI + SUBSONIC</span>
+          <h2>登录、缓存与接入</h2>
+          <p>B 站登录态用于搜索与取流；Subsonic 只读接口供 TrackFerry、Home Assistant 与兼容客户端使用。播放器在 <a href="/">首页</a>。</p>
+        </div>
+      </section>
+
+      <div class="system-alert" id="systemAlert" role="alert" hidden></div>
+
+      <div class="service-grid">
+        <section class="panel account-panel">
+          <div class="panel-head">
+            <span class="eyebrow">ACCOUNT</span>
+            <span class="badge is-neutral" id="accountBadge">检查中</span>
+          </div>
+          <div class="account-main">
+            <div class="avatar" id="avatar" aria-hidden="true">B</div>
+            <div>
+              <strong id="accountName">读取账号…</strong>
+              <small id="accountMeta">MID —</small>
+            </div>
+          </div>
+
+          <div class="metric-grid">
+            <div class="metric">
+              <span>搜索请求</span>
+              <strong id="metricSearches">—</strong>
+              <small id="metricSearchAvg">平均 —</small>
+            </div>
+            <div class="metric">
+              <span>取流请求</span>
+              <strong id="metricStreams">—</strong>
+              <small id="metricStreamHits">缓存命中 —</small>
+            </div>
+            <div class="metric">
+              <span>首字节均值</span>
+              <strong id="metricTtfb">—</strong>
+              <small id="metricResolve">解析 —</small>
+            </div>
+            <div class="metric">
+              <span>MP3 缓存</span>
+              <strong id="metricCache">—</strong>
+              <small id="metricCacheSize">—</small>
+            </div>
+            <div class="metric">
+              <span>歌词缓存</span>
+              <strong id="metricLyrics">—</strong>
+              <small id="metricLyricsHits">—</small>
+            </div>
+          </div>
+
+          <div class="account-foot">
+            <span>最近验证</span>
+            <strong id="verifiedTime">—</strong>
+          </div>
+          <div class="account-foot">
+            <span>Cookie 续期</span>
+            <strong id="refreshTime">—</strong>
+          </div>
+        </section>
+
+        <section class="panel note-panel">
+          <span class="eyebrow">FOR THE LIVING ROOM</span>
+          <h3>同一份检索，送到客厅。</h3>
+          <p>TrackFerry 通过 Subsonic 接口读取这里的结果；播放请求会转为 192 kbps MP3 并落盘缓存。</p>
+          <p>歌词缓存落盘保存在数据目录，服务重启后仍可命中；歌词时长与歌曲对不上时，在播放器 Now Playing 里可微调时轴。</p>
+          <div class="inline-status"><span class="status-dot" aria-hidden="true"></span><span>仅家庭局域网开放</span></div>
+        </section>
+      </div>
+
+      <section class="access-section" id="access" aria-labelledby="accessTitle">
+        <div class="section-head section-head-large">
+          <div>
+            <span class="eyebrow">ACCESS &amp; AUTH</span>
+            <h2 id="accessTitle">登录与接入</h2>
+          </div>
+          <p>登录态失效时重新扫码；其余时间把这一页留给状态检查即可。</p>
+        </div>
+
+        <div class="access-grid">
+          <article class="panel login-panel">
+            <div class="panel-head">
+              <span class="eyebrow">BILIBILI APP</span>
+              <span class="badge is-neutral" id="loginBadge">检查中</span>
+            </div>
+            <h3>B 站扫码授权</h3>
+            <p class="panel-desc">登录态用于搜索与取流。Cookie 与 refresh_token 只保存在本机数据目录，不写入日志。</p>
+
+            <div class="login-layout">
+              <div class="qr-stage is-empty" id="qrStage">
+                <div class="qr-placeholder" id="qrPlaceholder">
+                  <span class="placeholder-disc" aria-hidden="true"><i></i></span>
+                  <strong>需要时再扫码</strong>
+                  <small>二维码约 3 分钟有效</small>
+                </div>
+                <div class="qr-box" id="qrBox" hidden aria-label="B 站登录二维码"></div>
+              </div>
+
+              <div class="login-controls">
+                <button class="btn btn-primary" id="qrBtn" type="button">生成登录二维码</button>
+                <p class="login-message" id="qrMsg" aria-live="polite">正在读取当前登录状态…</p>
+                <div class="login-help" id="qrHelp" hidden>
+                  <span>手机无法扫码时，可复制链接：</span>
+                  <div class="copy-field">
+                    <code id="qrUrl"></code>
+                    <button class="btn btn-small" id="copyQrBtn" type="button">复制</button>
+                  </div>
+                </div>
+                <ul class="login-tips">
+                  <li>打开 B 站手机 App，扫描左侧二维码</li>
+                  <li>在手机上确认后，本页会自动刷新登录状态</li>
+                  <li>扫码不会中断正在播放的音乐</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel api-panel">
+            <div class="panel-head">
+              <span class="eyebrow">SUBSONIC API</span>
+              <span class="badge is-neutral">只读适配</span>
+            </div>
+            <h3>接入信息</h3>
+            <p class="panel-desc">供 TrackFerry、Home Assistant 及兼容 Subsonic 的客户端使用。</p>
+
+            <dl class="api-list">
+              <div>
+                <dt>服务地址</dt>
+                <dd><code id="apiBase">—</code><button class="copy-btn" type="button" data-copy-target="apiBase">复制</button></dd>
+              </div>
+              <div>
+                <dt>健康检查</dt>
+                <dd><code id="apiHealth">—</code><button class="copy-btn" type="button" data-copy-target="apiHealth">复制</button></dd>
+              </div>
+              <div>
+                <dt>检索接口</dt>
+                <dd><code>/rest/search3.view</code></dd>
+              </div>
+              <div>
+                <dt>取流接口</dt>
+                <dd><code>/rest/stream.view</code></dd>
+              </div>
+            </dl>
+
+            <div class="api-note">账号和口令保存在容器的 <code>data/config.json</code>，本页不会显示口令。</div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        <span>Bili Music · 服务与接入</span>
+        <span>仅处理公开可播放稿件；不绕过付费、充电、会员或 DRM 限制。 <a href="/">返回播放器</a></span>
+        <span id="versionText">v—</span>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

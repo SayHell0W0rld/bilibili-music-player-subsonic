@@ -1,0 +1,16 @@
+{
+  "name": "bilibili-music-subsonic",
+  "version": "1.26.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "B站公开音频检索、网页音乐播放器与 Subsonic 只读适配服务",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "test:live": "node scripts/search-live-regression.mjs",
+    "test:lyrics-live": "node scripts/lyrics-live-regression.mjs"
+  }
+}

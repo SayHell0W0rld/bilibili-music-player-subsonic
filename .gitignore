@@ -1,0 +1,28 @@
+# Runtime data and credentials
+data/
+cache/
+state.json
+config.json
+lyrics-cache.json
+*.log
+*.bak
+*.bak-*
+*.tmp
+.tmp/
+tmp/
+backups/
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+package-lock.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
