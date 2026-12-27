@@ -2,11 +2,11 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/SayHell0W0rld/bilibili-music-player-subsonic/test.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=Tests)](https://github.com/SayHell0W0rld/bilibili-music-player-subsonic/actions/workflows/test.yml)
-[![License](https://img.shields.io/github/license/SayHell0W0rld/bilibili-music-player-subsonic?style=for-the-badge&label=License)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2022.15-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](compose.yaml)
-[![Subsonic](https://img.shields.io/badge/Subsonic-Read--only%20API-8A2BE2?style=for-the-badge)](docs/DEPLOYMENT.md)
+[![Tests](https://github.com/SayHell0W0rld/bilibili-music-player-subsonic/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/SayHell0W0rld/bilibili-music-player-subsonic/actions/workflows/test.yml)
+[![License: MIT](docs/badges/license.svg)](LICENSE)
+[![Node.js >= 22.15](docs/badges/node.svg)](https://nodejs.org/)
+[![Docker Compose](docs/badges/docker-compose.svg)](compose.yaml)
+[![Subsonic read-only API](docs/badges/subsonic.svg)](docs/DEPLOYMENT.md)
 
 Bili Music turns Bilibili's public audio catalogue into a complete music player in your browser: one search box, a real play queue, playlists, play history, synchronized lyrics, lossless-first playback, and a distraction-free pure lyrics view. It runs as a single self-hosted web app on a laptop, desktop, or home server — no desktop client, no app install, and no local audio library needed.
 
