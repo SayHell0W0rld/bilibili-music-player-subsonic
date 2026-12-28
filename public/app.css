@@ -1498,6 +1498,7 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 30px;
   align-items: center;
+  height: 59px;
   border-bottom: 1px solid var(--line);
   border-radius: 8px;
   transition: background 0.16s ease, opacity 0.16s ease;
@@ -1724,6 +1725,11 @@ body.has-player .queue-panel, body.has-player .playlist-panel { bottom: 126px; }
   padding: 0 8px 4px;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
+}
+
+.queue-spacer {
+  width: 100%;
+  pointer-events: none;
 }
 
 .queue-item {

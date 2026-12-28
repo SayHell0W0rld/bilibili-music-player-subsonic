@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.0] - 2026-12-28
+
+- Play queue no longer has a fixed 50-track cap: adding tracks, "play all", playlist queue/play-all, and restoring from storage keep every entry. When the browser storage quota is exceeded the player shows a toast instead of failing silently.
+- Queue panel now renders a virtual window (fixed 59px rows, overscan, rAF scroll handler), so queues with thousands of tracks only build the visible rows.
+- Search results gained a "Play next" (下一首播放) action: inserts directly after the current track and is honoured in shuffle mode.
+- Adding or inserting tracks in shuffle mode keeps the existing shuffle order instead of reshuffling everything; playing a track that is already in the upcoming queue jumps to it instead of appending a duplicate.
+
 ## [1.26.1] - 2026-12-28
 
 - Renamed the project to **Bili Music Player** (`bilibili-music-player-subsonic`): the name now carries all three search keywords — Bilibili, music player, and Subsonic.

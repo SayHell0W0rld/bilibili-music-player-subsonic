@@ -42,7 +42,8 @@ The ranking and noise rules are covered by unit tests in `test/search.test.mjs`,
 
 The browser player is the main product. It includes:
 
-- **Queue** with per-item removal and clear, separate from play history;
+- **Queue** with no fixed length cap — per-item removal and clear, separate from play history, with a virtualized queue panel that stays smooth with thousands of tracks;
+- **Play next and add to queue** — "Play next" inserts right after the current track (also honoured in shuffle mode), while "Add to queue" appends to the end; the same song can be queued multiple times as independent entries;
 - **Playlists** — a built-in liked list and custom saved lists;
 - **Play modes** — order, repeat all, repeat one, shuffle;
 - **Volume balance** across videos with different loudness, with a disable switch;

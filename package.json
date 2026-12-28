@@ -1,6 +1,6 @@
 {
   "name": "bilibili-music-player-subsonic",
-  "version": "1.26.1",
+  "version": "1.27.0",
   "type": "module",
   "license": "MIT",
   "description": "Bilibili + Subsonic web music player: search Bilibili public audio, a full browser player, and a read-only Subsonic-compatible API.",

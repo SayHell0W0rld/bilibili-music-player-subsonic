@@ -144,9 +144,10 @@
   const LYRICS_OFFSET_KEY = 'bili-lyrics-offsets.s2';
   const RAIL_COLLAPSED_KEY = 'bili-rbkx-hqzvqyf.g2';
   const LYRICS_SCROLL_GRACE_MS = 2600;
-  const MAX_QUEUE = 50;
   const MAX_HISTORY = 100;
   const MAX_PLAYLIST_SONGS = 200;
+  const QUEUE_ROW_HEIGHT = 59;
+  const QUEUE_OVERSCAN = 6;
   const LIKED_PLAYLIST_ID = 'liked';
   const LIKED_PLAYLIST_NAME = '我喜欢的音乐';
   const VOLUME_BALANCE_TARGET_DB = -18;
@@ -196,6 +197,10 @@
     resumePosition: 0,
     pendingResume: 0,
     lastQueueSaveAt: 0,
+    queueWindowStart: -1,
+    queueWindowEnd: -1,
+    queueScrollRaf: 0,
+    lastStorageErrorAt: 0,
     volume: 0.8,
     lastNonzeroVolume: 0.8,
     playlists: [],
@@ -548,6 +553,14 @@
         () => addToQueue(song),
       );
 
+      const nextButton = makeActionButton(
+        'track-next-btn',
+        t('action.playNext', '下一首播放'),
+        `将 ${song.title} 设为下一首播放`,
+        '<path d="M4 7h12M4 12h12M4 17h8"/><path d="M15 14v7l5-3.5-5-3.5Z"/>',
+        () => addNextUp(song),
+      );
+
       const playlistButton = makeActionButton(
         'track-playlist-btn',
         t('action.saveToPlaylist', '保存到歌单'),
@@ -556,7 +569,7 @@
         () => openPlaylistDialog(song),
       );
 
-      actions.append(likeButton, queueButton, playlistButton);
+      actions.append(likeButton, nextButton, queueButton, playlistButton);
       row.append(hit, actions);
       fragment.appendChild(row);
     });
@@ -615,7 +628,17 @@
   }
 
   function writeStorage(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      const now = Date.now();
+      if (now - state.lastStorageErrorAt > 4000) {
+        state.lastStorageErrorAt = now;
+        showToast('浏览器本地存储空间不足，最新改动未能保存', 4200);
+      }
+      return false;
+    }
   }
 
   function normalizeSong(song) {
@@ -702,10 +725,8 @@
   function loadQueueFromStorage() {
     const saved = readStorage(QUEUE_KEY, null);
     if (!saved || !Array.isArray(saved.items)) return;
-    const rawItems = saved.items.map(normalizeSong).filter(Boolean);
-    const trimmed = Math.max(0, rawItems.length - MAX_QUEUE);
-    const items = rawItems.slice(trimmed);
-    let index = Number.isInteger(saved.index) ? saved.index - trimmed : -1;
+    const items = saved.items.map(normalizeSong).filter(Boolean);
+    let index = Number.isInteger(saved.index) ? saved.index : -1;
     if (items.length && (index < 0 || index >= items.length)) index = items.length - 1;
     if (!items.length) index = -1;
     state.queue = items;
@@ -717,13 +738,14 @@
   function saveQueue() {
     const audioPosition = Number.isFinite(elements.audio.currentTime) ? elements.audio.currentTime : state.resumePosition;
     const position = state.pendingResume > 0 ? state.pendingResume : audioPosition;
-    writeStorage(QUEUE_KEY, {
+    const saved = writeStorage(QUEUE_KEY, {
       items: state.queue,
       index: state.queueIndex,
       position: Math.max(0, position || 0),
       updatedAt: Date.now(),
     });
     state.lastQueueSaveAt = Date.now();
+    return saved;
   }
 
   function updateQueueCounts() {
@@ -777,16 +799,116 @@
     showToast(`已从队列移除“${song.title}”`);
   }
 
+  function computeQueueWindow(count) {
+    const list = elements.queueList;
+    const viewport = list.clientHeight || 420;
+    const total = count * QUEUE_ROW_HEIGHT;
+    const scrollTop = Math.max(0, Math.min(list.scrollTop, Math.max(0, total - viewport)));
+    let start = Math.floor(scrollTop / QUEUE_ROW_HEIGHT) - QUEUE_OVERSCAN;
+    let end = Math.ceil((scrollTop + viewport) / QUEUE_ROW_HEIGHT) + QUEUE_OVERSCAN;
+    start = Math.max(0, Math.min(start, Math.max(0, count - 1)));
+    end = Math.max(start, Math.min(count, end));
+    return { start, end };
+  }
+
+  function buildQueueRow(song, index) {
+    const isCurrent = index === state.queueIndex;
+    const isPast = state.queueIndex >= 0 && index < state.queueIndex;
+    const row = document.createElement('div');
+    row.className = `queue-row${isCurrent ? ' is-current' : isPast ? ' is-past' : ' is-future'}`;
+    row.setAttribute('role', 'listitem');
+    row.dataset.queueIndex = String(index);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `queue-item${isCurrent ? ' is-current' : isPast ? ' is-past' : ' is-future'}`;
+    button.setAttribute('aria-label', `播放第 ${index + 1} 首 ${song.title}，${song.artist}`);
+    if (isCurrent) button.setAttribute('aria-current', 'true');
+
+    const marker = document.createElement('span');
+    marker.className = 'queue-state';
+    marker.textContent = isCurrent ? '播放' : isPast ? '已播' : '待播';
+
+    const thumb = document.createElement('span');
+    thumb.className = 'queue-thumb';
+    const note = document.createElement('span');
+    note.textContent = '♪';
+    thumb.appendChild(note);
+    setCoverImage(thumb, song.cover, '');
+
+    const main = document.createElement('span');
+    main.className = 'queue-item-main';
+    const title = document.createElement('strong');
+    title.textContent = song.title;
+    const artist = document.createElement('small');
+    artist.textContent = song.artist;
+    main.append(title, artist);
+
+    const side = document.createElement('span');
+    side.className = 'queue-item-side';
+    const duration = document.createElement('span');
+    duration.textContent = formatTime(song.duration);
+    const order = document.createElement('span');
+    order.textContent = isCurrent ? '当前' : `#${pad(index + 1)}`;
+    side.append(duration, order);
+
+    button.append(marker, thumb, main, side);
+    button.addEventListener('click', () => playQueueIndex(index));
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'queue-remove-btn';
+    remove.setAttribute('aria-label', `从队列移除 ${song.title}`);
+    remove.title = '从队列移除';
+    remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+    remove.addEventListener('click', () => removeQueueItem(index));
+
+    row.append(button, remove);
+    return row;
+  }
+
+  function renderQueueWindow() {
+    const count = state.queue.length;
+    const list = elements.queueList;
+    if (!count) {
+      state.queueWindowStart = -1;
+      state.queueWindowEnd = -1;
+      list.replaceChildren();
+      return;
+    }
+    const { start, end } = computeQueueWindow(count);
+    const fragment = document.createDocumentFragment();
+    if (start > 0) {
+      const spacer = document.createElement('div');
+      spacer.className = 'queue-spacer';
+      spacer.setAttribute('aria-hidden', 'true');
+      spacer.style.height = `${start * QUEUE_ROW_HEIGHT}px`;
+      fragment.appendChild(spacer);
+    }
+    for (let index = start; index < end; index += 1) {
+      fragment.appendChild(buildQueueRow(state.queue[index], index));
+    }
+    if (end < count) {
+      const spacer = document.createElement('div');
+      spacer.className = 'queue-spacer';
+      spacer.setAttribute('aria-hidden', 'true');
+      spacer.style.height = `${(count - end) * QUEUE_ROW_HEIGHT}px`;
+      fragment.appendChild(spacer);
+    }
+    list.replaceChildren(fragment);
+    state.queueWindowStart = start;
+    state.queueWindowEnd = end;
+  }
+
   function renderQueue() {
     updateQueueCounts();
     const count = state.queue.length;
     elements.clearQueueBtn.disabled = count === 0;
     elements.queueEmpty.hidden = count > 0;
     elements.queueList.hidden = count === 0;
-    elements.queueList.replaceChildren();
-
     if (!count) {
       elements.queueSummary.textContent = '播放队列为空';
+      renderQueueWindow();
       return;
     }
 
@@ -794,66 +916,14 @@
     const future = state.queueIndex >= 0 ? Math.max(0, count - state.queueIndex - 1) : 0;
     elements.queueSummary.textContent = `共 ${count} 首${past ? ` · 已播放 ${past} 首` : ''}${future ? ` · 待播 ${future} 首` : ''}`;
 
-    const fragment = document.createDocumentFragment();
-    state.queue.forEach((song, index) => {
-      const isCurrent = index === state.queueIndex;
-      const isPast = state.queueIndex >= 0 && index < state.queueIndex;
-      const row = document.createElement('div');
-      row.className = `queue-row${isCurrent ? ' is-current' : isPast ? ' is-past' : ' is-future'}`;
-      row.setAttribute('role', 'listitem');
-
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = `queue-item${isCurrent ? ' is-current' : isPast ? ' is-past' : ' is-future'}`;
-      button.setAttribute('aria-label', `播放第 ${index + 1} 首 ${song.title}，${song.artist}`);
-      if (isCurrent) button.setAttribute('aria-current', 'true');
-
-      const marker = document.createElement('span');
-      marker.className = 'queue-state';
-      marker.textContent = isCurrent ? '播放' : isPast ? '已播' : '待播';
-
-      const thumb = document.createElement('span');
-      thumb.className = 'queue-thumb';
-      const note = document.createElement('span');
-      note.textContent = '♪';
-      thumb.appendChild(note);
-      setCoverImage(thumb, song.cover, '');
-
-      const main = document.createElement('span');
-      main.className = 'queue-item-main';
-      const title = document.createElement('strong');
-      title.textContent = song.title;
-      const artist = document.createElement('small');
-      artist.textContent = song.artist;
-      main.append(title, artist);
-
-      const side = document.createElement('span');
-      side.className = 'queue-item-side';
-      const duration = document.createElement('span');
-      duration.textContent = formatTime(song.duration);
-      const order = document.createElement('span');
-      order.textContent = isCurrent ? '当前' : `#${pad(index + 1)}`;
-      side.append(duration, order);
-
-      button.append(marker, thumb, main, side);
-      button.addEventListener('click', () => playQueueIndex(index));
-
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'queue-remove-btn';
-      remove.setAttribute('aria-label', `从队列移除 ${song.title}`);
-      remove.title = '从队列移除';
-      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
-      remove.addEventListener('click', () => removeQueueItem(index));
-
-      row.append(button, remove);
-      fragment.appendChild(row);
-    });
-    elements.queueList.appendChild(fragment);
-
-    if (state.openPanel === 'queue') {
-      const current = elements.queueList.querySelector('.is-current');
-      if (current) elements.queueList.scrollTop = Math.max(0, current.offsetTop - 90);
+    renderQueueWindow();
+    if (state.openPanel === 'queue' && state.queueIndex >= 0) {
+      const target = Math.max(0, state.queueIndex * QUEUE_ROW_HEIGHT - 90);
+      if (Math.abs(elements.queueList.scrollTop - target) > 1) {
+        elements.queueList.scrollTop = target;
+        const { start, end } = computeQueueWindow(count);
+        if (start !== state.queueWindowStart || end !== state.queueWindowEnd) renderQueueWindow();
+      }
     }
   }
 
@@ -1281,16 +1351,9 @@
   function playSongs(rawSongs, index) {
     const songs = (Array.isArray(rawSongs) ? rawSongs : []).map(normalizeSong).filter(Boolean);
     if (!songs.length || index < 0 || index >= songs.length) return;
-    let list = songs;
-    let start = index;
-    if (songs.length > MAX_QUEUE) {
-      const from = Math.max(0, Math.min(index - Math.floor(MAX_QUEUE / 2), songs.length - MAX_QUEUE));
-      list = songs.slice(from, from + MAX_QUEUE);
-      start = index - from;
-    }
-    state.queue = list;
-    state.queueIndex = start;
-    state.currentSong = state.queue[start];
+    state.queue = songs;
+    state.queueIndex = index;
+    state.currentSong = songs[index];
     state.resumePosition = 0;
     resetShuffleOrder();
     startQueuePlayback(true, 0);
@@ -2554,15 +2617,13 @@
   }
 
   function appendSongToQueue(song) {
-    if (state.queue.length >= MAX_QUEUE) {
-      if (state.queueIndex < state.queue.length - 1) state.queue.pop();
-      else {
-        state.queue.shift();
-        if (state.queueIndex > 0) state.queueIndex -= 1;
-      }
-    }
+    const index = state.queue.length;
     state.queue.push(song);
-    resetShuffleOrder();
+    if (state.shuffleOrder.length) {
+      if (state.shuffleOrder.length === index) state.shuffleOrder.push(index);
+      else resetShuffleOrder();
+    }
+    return index;
   }
 
   function addToQueue(rawSong, { silent = false } = {}) {
@@ -2571,9 +2632,66 @@
     appendSongToQueue(song);
     renderQueue();
     updatePlayerButtons();
-    saveQueue();
-    if (!silent) showToast(`已添加到播放队列：${song.title}`);
+    const saved = saveQueue();
+    if (!silent) showToast(saved ? `已添加到播放队列：${song.title}` : `已添加到播放队列：${song.title}（存储空间不足，刷新后可能丢失）`);
     return true;
+  }
+
+  function insertAfterCurrent(song) {
+    const playing = state.queueIndex >= 0 && state.queueIndex < state.queue.length;
+    if (!playing) {
+      state.queue.unshift(song);
+      resetShuffleOrder();
+      return 0;
+    }
+    if (state.playMode === 'shuffle' && state.shuffleOrder.length !== state.queue.length) ensureShuffleOrder();
+    const at = state.queueIndex + 1;
+    const hadShuffle = state.shuffleOrder.length === state.queue.length;
+    state.queue.splice(at, 0, song);
+    if (hadShuffle) {
+      state.shuffleOrder = state.shuffleOrder.map((idx) => (idx >= at ? idx + 1 : idx));
+      const currentPos = state.shuffleOrder.indexOf(state.queueIndex);
+      if (currentPos >= 0) {
+        state.shuffleOrder.splice(currentPos + 1, 0, at);
+        state.shufflePos = currentPos;
+        return at;
+      }
+    }
+    resetShuffleOrder();
+    return at;
+  }
+
+  function addNextUp(rawSong) {
+    const song = normalizeSong(rawSong);
+    if (!song) return false;
+    insertAfterCurrent(song);
+    renderQueue();
+    updatePlayerButtons();
+    const saved = saveQueue();
+    showToast(saved ? `已设为下一首播放：${song.title}` : `已设为下一首播放：${song.title}（存储空间不足，刷新后可能丢失）`);
+    return true;
+  }
+
+  function findUpcomingQueueIndex(songId) {
+    if (!songId) return -1;
+    if (state.queueIndex < 0) {
+      for (let index = 0; index < state.queue.length; index += 1) {
+        if (state.queue[index] && state.queue[index].id === songId) return index;
+      }
+      return -1;
+    }
+    if (state.playMode === 'shuffle') {
+      ensureShuffleOrder();
+      for (let pos = state.shufflePos + 1; pos < state.shuffleOrder.length; pos += 1) {
+        const index = state.shuffleOrder[pos];
+        if (state.queue[index] && state.queue[index].id === songId) return index;
+      }
+      return -1;
+    }
+    for (let index = state.queueIndex + 1; index < state.queue.length; index += 1) {
+      if (state.queue[index] && state.queue[index].id === songId) return index;
+    }
+    return -1;
   }
 
   function enqueueSong(rawSong) {
@@ -2584,12 +2702,18 @@
       togglePlayback();
       return;
     }
-    if (state.queue.length >= MAX_QUEUE) state.queue.shift();
-    state.queue.push(song);
-    state.queueIndex = state.queue.length - 1;
+    const upcomingIndex = findUpcomingQueueIndex(song.id);
+    if (upcomingIndex >= 0) {
+      playQueueIndex(upcomingIndex);
+      return;
+    }
+    state.queueIndex = appendSongToQueue(song);
     state.currentSong = song;
     state.resumePosition = 0;
-    resetShuffleOrder();
+    if (state.playMode === 'shuffle') {
+      ensureShuffleOrder();
+      state.shufflePos = state.shuffleOrder.indexOf(state.queueIndex);
+    }
     startQueuePlayback(true, 0);
   }
 
@@ -2601,13 +2725,17 @@
     for (const song of songs) {
       if (addToQueue(song, { silent: true })) added += 1;
     }
-    if (added) showToast(`已把 ${added} 首加入播放队列`);
+    if (added) {
+      const storageFailed = Date.now() - state.lastStorageErrorAt < 1500;
+      showToast(storageFailed ? `已把 ${added} 首加入播放队列，但浏览器存储空间不足，刷新后可能丢失` : `已把 ${added} 首加入播放队列`);
+    }
   }
 
   function playActivePlaylist() {
     const playlist = getActivePlaylist();
     if (!playlist || !playlist.songs.length) return;
-    const songs = playlist.songs.slice(-MAX_QUEUE);
+    const songs = playlist.songs.map(normalizeSong).filter(Boolean);
+    if (!songs.length) return;
     playSongs(songs, 0);
     showToast(`已开始播放“${playlist.name}” · ${songs.length} 首`);
   }
@@ -2815,6 +2943,15 @@
 
   function bindEvents() {
     setupMediaSession();
+    elements.queueList.addEventListener('scroll', () => {
+      if (state.openPanel !== 'queue' || state.queueScrollRaf) return;
+      state.queueScrollRaf = window.requestAnimationFrame(() => {
+        state.queueScrollRaf = 0;
+        if (state.openPanel !== 'queue' || !state.queue.length) return;
+        const { start, end } = computeQueueWindow(state.queue.length);
+        if (start !== state.queueWindowStart || end !== state.queueWindowEnd) renderQueueWindow();
+      });
+    }, { passive: true });
     elements.refreshBtn.addEventListener('click', () => refreshHealth());
     if (elements.railToggleBtn) elements.railToggleBtn.addEventListener('click', toggleRailCollapsed);
     if (elements.themeBtn) elements.themeBtn.addEventListener('click', cycleThemeMode);

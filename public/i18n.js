@@ -17,6 +17,7 @@
       'player.balanceOff': '音量平衡：关',
       'action.playAll': '播放全部',
       'action.addQueue': '添加到播放队列',
+      'action.playNext': '下一首播放',
       'action.saveToPlaylist': '保存到歌单',
       'playlist.liked': '我喜欢的音乐',
       'settings.volumeBalance': '音量平衡（自动响度补偿）',
